@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cam / Plastik / Teneke Şişe Sınıflandırıcı</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      text-align: center;
+      background: #f5f7fa;
+    }
+    .kart {
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+    img {
+      max-width: 100%;
+      max-height: 280px;
+      margin-top: 16px;
+      border-radius: 8px;
+      display: none;
+    }
+    #sonuc {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="kart">
+    <h2>Şişe Malzeme Tahmini</h2>
+    <p>Bir şişe fotoğrafı seçin; cam, plastik veya teneke olduğunu tahmin edelim.</p>
+
+    <input type="file" id="dosyaSec" accept="image/*" />
+    <br />
+    <img id="onizleme" alt="Yüklenen şişe" />
+    <div id="sonuc">Model yükleniyor...</div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+  <script>
+    // Teachable Machine'den aldığın linkin sonuna mutlaka / ve model.json + metadata.json gelecek şekilde ayarla
+    const URL_BASE = "https://teachablemachine.withgoogle.com/models/3KPslvsJM/"; // Örn: https://teachablemachine.withgoogle.com/models/AbCdEfGh/
+
+    let model;
+
+    async function baslat() {
+      const temizUrl = URL_BASE.endsWith("/") ? URL_BASE : URL_BASE + "/";
+      model = await tmImage.load(temizUrl + "model.json", temizUrl + "metadata.json");
+      document.getElementById("sonuc").innerText = "Hazır! Bir şişe fotoğrafı yükleyin.";
+    }
+
+    document.getElementById("dosyaSec").addEventListener("change", async (e) => {
+      const dosya = e.target.files[0];
+      if (!dosya || !model) return;
+
+      const img = document.getElementById("onizleme");
+      img.src = URL.createObjectURL(dosya);
+      img.style.display = "inline-block";
+
+      img.onload = async () => {
+        const tahminler = await model.predict(img);
+        tahminler.sort((a, b) => b.probability - a.probability);
+
+        const enYuksek = tahminler[0];
+        const satirlar = tahminler
+          .map(t => `${t.className.toUpperCase()}: %${(t.probability * 100).toFixed(1)}`)
+          .join("<br>");
+
+        document.getElementById("sonuc").innerHTML =
+          `Tahmin: ${enYuksek.className.toUpperCase()}<br><span style="font-size:14px;font-weight:normal;">${satirlar}</span>`;
+      };
+    });
+
+    baslat();
+  </script>
+</body>
+</html>
